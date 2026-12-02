@@ -308,6 +308,11 @@ input.mono { font-family: var(--sans); font-variant-numeric: tabular-nums; }
 .runs .tg { font-size: 15px; font-weight: 500; }
 .runs .hl { font-size: 13px; color: var(--fg2); }
 .log { font: 12px/1.6 var(--mono); color: var(--fg2); white-space: pre-wrap; margin-top: 12px; }
+#p-log { font: 13px/1.5 var(--sans); color: var(--fg2); white-space: normal; }
+#p-log .pstat.bad { color: var(--bad); }
+#p-log details { margin-top: 2px; }
+#p-log details > summary { padding: 4px 0; border-bottom: 0; font-size: 12.5px; color: var(--fg3); }
+#p-log pre { font-size: 11.5px; max-height: 280px; }
 .inline { display: flex; gap: var(--s4); flex-wrap: wrap; margin-top: var(--s8); align-items: center; }
 .inline input, .inline select { width: 120px; }
 .inline input.wide, .inline select.wide { width: 180px; }
@@ -3243,7 +3248,7 @@ $("s-data").addEventListener("click", function (e) {
 
 /* ---------- prices ---------- */
 function loadPrices() {
-  api("/api/prices").then(function (rows) {
+  return api("/api/prices").then(function (rows) {
     rows = rows || [];
     PRICES = rows; drawPrices();
   }).catch(function (e) { $("p-table").innerHTML = "<tr><td class='empty'>" + esc(e.message) + "</td></tr>"; });
@@ -3273,9 +3278,19 @@ $("p-table").addEventListener("click", function (e) {
   drawPrices();
 });
 $("p-refresh").addEventListener("click", function () {
-  var b = this; b.disabled = true; $("p-log").textContent = "Fetching…";
-  api("/api/prices/refresh", {}).then(function (r) { $("p-log").textContent = (r.log || []).join("\n"); loadPrices(); refreshEstimate(); })
-    .catch(function (e) { $("p-log").textContent = e.message; }).then(function () { b.disabled = false; });
+  var b = this; b.disabled = true; $("p-log").textContent = "Fetching prices…";
+  api("/api/prices/refresh", {}).then(function (r) {
+    var lines = (r.log || []).join("\n");
+    return loadPrices().then(function () {          // rows first, so the summary can count what the table now shows
+      var provs = {}; (PRICES || []).forEach(function (p) { provs[p.provider] = 1; });
+      $("p-log").innerHTML = '<span class="pstat">Prices refreshed · ' + (PRICES || []).length + " rows from " +
+        Object.keys(provs).length + " providers.</span>" +
+        (lines ? '<details><summary>Refresh log</summary><pre>' + esc(lines) + "</pre></details>" : "");
+      refreshEstimate();
+    });
+  })
+    .catch(function (e) { $("p-log").innerHTML = '<span class="pstat bad">' + esc(e.message) + "</span>"; })
+    .then(function () { b.disabled = false; });
 });
 function initPriceForm() {
   if ($("pm-cur")) $("pm-cur").value = cur;
