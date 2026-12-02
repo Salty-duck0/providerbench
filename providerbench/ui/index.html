@@ -3321,7 +3321,7 @@ function renderKeys(focus) {
   }).join("");
   if (focus) { var inp = document.querySelector('.krow[data-p="' + focus + '"] input'); if (inp) setTimeout(function () { inp.focus(); inp.scrollIntoView({ block: "center" }); }, 30); }
 }
-function reloadState() { return api("/api/state").then(function (st) { S = st || S; renderKeys(); renderSides(); refreshEstimate(); }); }
+function reloadState() { return api("/api/state").then(function (st) { S = st || S; renderKeys(); renderSides(); initPriceForm(); refreshEstimate(); }); }
 var PV_PRESET = {
   self: { name: "", url: "", urlph: "http://localhost:8000/v1", nameph: "My vLLM", keyhint: "optional" },
   bedrock: { name: "Bedrock", url: "https://bedrock-mantle.us-east-1.api.aws/v1", urlph: "https://bedrock-mantle.<region>.api.aws/v1", nameph: "Bedrock", keyhint: "Bedrock API key" }
